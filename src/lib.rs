@@ -76,15 +76,13 @@ impl<'a> RedirHookConfigBuilder<'a> {
             .target
             .is_empty()
         {
-            return Err(VetisError::Config(ConfigError::Hook(
+            return Err(VetisError::config(ConfigError::Hook(
                 "Target cannot be empty".to_compact_string(),
             )));
         }
 
         Ok(RedirHookConfig {
-            matcher: self
-                .matcher
-                .map_or(None, |val| Some(val)),
+            matcher: self.matcher,
             target: self
                 .target
                 .to_compact_string(),
@@ -94,7 +92,7 @@ impl<'a> RedirHookConfigBuilder<'a> {
 }
 
 /// Configuration for a proxy path.
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, Debug)]
 pub struct RedirHookConfig {
     matcher: Option<Box<dyn MatcherConfig>>,
     target: Str,
@@ -103,9 +101,10 @@ pub struct RedirHookConfig {
 
 #[typetag::serde(name = "redir")]
 impl HookConfig for RedirHookConfig {
-    fn matcher(&self) -> Option<&Box<dyn MatcherConfig>> {
+    fn matcher(&self) -> Option<&dyn MatcherConfig> {
         self.matcher
             .as_ref()
+            .map(|m| m.as_ref())
     }
 
     fn boxed_clone(&self) -> Box<dyn HookConfig> {
@@ -135,6 +134,33 @@ impl RedirHookConfig {
     pub fn target(&self) -> &str {
         &self.target
     }
+
+    /// Returns mutable target of the proxy path.
+    ///
+    /// # Returns
+    ///
+    /// * `&mut Str` - The mutable target of the proxy path.
+    pub fn target_mut(&mut self) -> &mut Str {
+        &mut self.target
+    }
+
+    /// Returns the code of the proxy path.
+    ///
+    /// # Returns
+    ///
+    /// * `&str` - The code of the proxy path.
+    pub fn code(&self) -> &str {
+        &self.code
+    }
+
+    /// Returns mutable code of the proxy path.
+    ///
+    /// # Returns
+    ///
+    /// * `&mut Str` - The mutable code of the proxy path.
+    pub fn code_mut(&mut self) -> &mut Str {
+        &mut self.code
+    }
 }
 
 /// Proxy path
@@ -157,21 +183,17 @@ impl RedirHook {
     ///
     /// * `RedirHook` - The redir hook
     pub fn new(config: RedirHookConfig) -> RedirHook {
-        RedirHook { matcher: None, config: config }
+        RedirHook { matcher: None, config }
     }
 }
 
 impl Hook for RedirHook {
-    fn setup<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
+    fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
         Box::pin(async move {
-            let matcher = if let Some(matcher_config) = self
+            let matcher = self
                 .config
                 .matcher()
-            {
-                Some(matcher_config.boxed_matcher())
-            } else {
-                None
-            };
+                .map(|matcher_config| matcher_config.boxed_matcher());
             self.matcher = matcher;
             Ok(())
         })
