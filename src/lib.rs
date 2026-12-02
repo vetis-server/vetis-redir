@@ -185,6 +185,16 @@ impl RedirHook {
     pub fn new(config: RedirHookConfig) -> RedirHook {
         RedirHook { matcher: None, config }
     }
+
+    /// Return reference to the hook configuration
+    pub fn config(&self) -> &RedirHookConfig {
+        &self.config
+    }
+
+    /// Return mutable reference to the hook configuration
+    pub fn config_mut(&mut self) -> &mut RedirHookConfig {
+        &mut self.config
+    }
 }
 
 impl Hook for RedirHook {
