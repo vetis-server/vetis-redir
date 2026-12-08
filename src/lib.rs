@@ -1,6 +1,5 @@
 #![doc = include_str!("../README.md")]
 #![deny(missing_docs)]
-
 use ::http::header::LOCATION;
 use cel::Context;
 use compact_str::ToCompactString;
@@ -86,7 +85,9 @@ impl<'a> RedirHookConfigBuilder<'a> {
             target: self
                 .target
                 .to_compact_string(),
-            code: "temporary".to_compact_string(),
+            code: self
+                .code
+                .to_compact_string(),
         })
     }
 }
@@ -236,11 +237,9 @@ impl Hook for RedirHook {
                 "temporary" => StatusCode::TEMPORARY_REDIRECT,
                 "permanent" => StatusCode::PERMANENT_REDIRECT,
                 "html" => StatusCode::OK,
-                _ => self
-                    .config
-                    .code
+                code => code
                     .parse::<StatusCode>()
-                    .expect("Invalid status code"),
+                    .map_err(|e| VetisError::hook(e.to_compact_string()))?,
             };
 
             let header_value = HeaderValue::from_bytes(
