@@ -28,10 +28,7 @@ fn poll_ready<T>(future: impl Future<Output = VetisResult<T>>) -> VetisResult<T>
     let mut future = std::pin::pin!(future);
     let waker = Waker::noop();
     let mut context = std::task::Context::from_waker(waker);
-    match future
-        .as_mut()
-        .poll(&mut context)
-    {
+    match future.as_mut().poll(&mut context) {
         Poll::Ready(result) => result,
         Poll::Pending => Err(VetisError::hook("Future unexpectedly remained pending")),
     }
@@ -49,7 +46,9 @@ impl MatcherConfig for TestMatcherConfig {
     }
 
     fn boxed_matcher(&self) -> Box<dyn Matcher> {
-        Box::new(TestMatcher { matches: self.matches })
+        Box::new(TestMatcher {
+            matches: self.matches,
+        })
     }
 }
 
@@ -91,13 +90,13 @@ fn builder_applies_custom_target_and_status() -> VetisTestResult<()> {
 
 #[test]
 fn builder_rejects_empty_target() -> VetisTestResult<()> {
-    let result = RedirHookConfig::builder()
-        .target("")
-        .build();
+    let result = RedirHookConfig::builder().target("").build();
 
     assert_eq!(
         result.err(),
-        Some(VetisError::config(ConfigError::Hook("Target cannot be empty".to_compact_string(),)))
+        Some(VetisError::config(ConfigError::Hook(
+            "Target cannot be empty".to_compact_string(),
+        )))
     );
     Ok(())
 }
@@ -116,27 +115,13 @@ fn config_mutators_update_target_and_status() -> VetisTestResult<()> {
 
 #[test]
 fn hook_exposes_config_and_runs_in_rewrite_phase() -> VetisTestResult<()> {
-    let mut hook = RedirHook::new(
-        RedirHookConfig::builder()
-            .target("/target")
-            .build()?,
-    );
+    let mut hook = RedirHook::new(RedirHookConfig::builder().target("/target").build()?);
 
-    assert_eq!(
-        hook.config()
-            .target(),
-        "/target"
-    );
+    assert_eq!(hook.config().target(), "/target");
     assert_eq!(hook.phase(), HookPhase::Rewrite);
 
-    *hook
-        .config_mut()
-        .target_mut() = "/changed".to_compact_string();
-    assert_eq!(
-        hook.config()
-            .target(),
-        "/changed"
-    );
+    *hook.config_mut().target_mut() = "/changed".to_compact_string();
+    assert_eq!(hook.config().target(), "/changed");
     Ok(())
 }
 
@@ -145,10 +130,7 @@ fn init_with_no_matcher_keeps_hook_unconditional() -> VetisTestResult<()> {
     let mut hook = RedirHook::new(RedirHookConfig::builder().build()?);
 
     poll_ready(hook.init())?;
-    assert!(
-        hook.matcher_mut()
-            .is_none()
-    );
+    assert!(hook.matcher_mut().is_none());
     assert!(hook.has_matches(&Context::default()));
     Ok(())
 }
@@ -161,10 +143,7 @@ fn init_and_match_with_configured_matcher() -> VetisTestResult<()> {
     let mut hook = RedirHook::new(config);
 
     poll_ready(hook.init())?;
-    assert!(
-        hook.matcher_mut()
-            .is_some()
-    );
+    assert!(hook.matcher_mut().is_some());
     assert!(hook.has_matches(&Context::default()));
 
     let config = RedirHookConfig::builder()
@@ -184,11 +163,7 @@ fn config_boxed_clone_and_hook_preserve_values() -> VetisTestResult<()> {
         .build()?;
 
     let cloned = config.boxed_clone();
-    assert!(
-        cloned
-            .matcher()
-            .is_none()
-    );
+    assert!(cloned.matcher().is_none());
     assert_eq!(format!("{cloned:?}"), format!("{config:?}"));
 
     let mut hook = config.boxed_hook();
@@ -220,15 +195,11 @@ fn temporary_redirect_returns_307_and_location() -> VetisTestResult<()> {
     let hook = RedirHook::new(config);
 
     let (_, response) = poll_ready(hook.handle(request()?, None))?;
-    let response = response
-        .expect("redirect response")
-        .into_inner();
+    let response = response.expect("redirect response").into_inner();
 
     assert_eq!(response.status(), StatusCode::TEMPORARY_REDIRECT);
     assert_eq!(
-        response
-            .headers()
-            .get(http::header::LOCATION),
+        response.headers().get(http::header::LOCATION),
         Some(&HeaderValue::from_static("/next"))
     );
     Ok(())
@@ -243,15 +214,11 @@ fn permanent_redirect_returns_308_and_location() -> VetisTestResult<()> {
     let hook = RedirHook::new(config);
 
     let (_, response) = poll_ready(hook.handle(request()?, None))?;
-    let response = response
-        .expect("redirect response")
-        .into_inner();
+    let response = response.expect("redirect response").into_inner();
 
     assert_eq!(response.status(), StatusCode::PERMANENT_REDIRECT);
     assert_eq!(
-        response
-            .headers()
-            .get(http::header::LOCATION),
+        response.headers().get(http::header::LOCATION),
         Some(&HeaderValue::from_static("/permanent"))
     );
     Ok(())
@@ -266,15 +233,11 @@ fn html_redirect_returns_ok_and_location() -> VetisTestResult<()> {
     let hook = RedirHook::new(config);
 
     let (_, response) = poll_ready(hook.handle(request()?, None))?;
-    let response = response
-        .expect("redirect response")
-        .into_inner();
+    let response = response.expect("redirect response").into_inner();
 
     assert_eq!(response.status(), StatusCode::OK);
     assert_eq!(
-        response
-            .headers()
-            .get(http::header::LOCATION),
+        response.headers().get(http::header::LOCATION),
         Some(&HeaderValue::from_static("/html"))
     );
     Ok(())
@@ -289,9 +252,7 @@ fn numeric_redirect_status_is_supported() -> VetisTestResult<()> {
     let hook = RedirHook::new(config);
 
     let (_, response) = poll_ready(hook.handle(request()?, None))?;
-    let response = response
-        .expect("redirect response")
-        .into_inner();
+    let response = response.expect("redirect response").into_inner();
 
     assert_eq!(response.status(), StatusCode::FOUND);
     Ok(())
@@ -312,9 +273,7 @@ fn invalid_status_code_returns_hook_error() -> VetisTestResult<()> {
 
 #[test]
 fn invalid_location_header_returns_hook_error() -> VetisTestResult<()> {
-    let config = RedirHookConfig::builder()
-        .target("bad\nlocation")
-        .build()?;
+    let config = RedirHookConfig::builder().target("bad\nlocation").build()?;
     let hook = RedirHook::new(config);
 
     let result = poll_ready(hook.handle(request()?, None));

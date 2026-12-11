@@ -71,10 +71,7 @@ impl<'a> RedirHookConfigBuilder<'a> {
     ///
     /// * `VetisResult<RedirHookConfig>` - The `RedirHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<RedirHookConfig> {
-        if self
-            .target
-            .is_empty()
-        {
+        if self.target.is_empty() {
             return Err(VetisError::config(ConfigError::Hook(
                 "Target cannot be empty".to_compact_string(),
             )));
@@ -82,12 +79,8 @@ impl<'a> RedirHookConfigBuilder<'a> {
 
         Ok(RedirHookConfig {
             matcher: self.matcher,
-            target: self
-                .target
-                .to_compact_string(),
-            code: self
-                .code
-                .to_compact_string(),
+            target: self.target.to_compact_string(),
+            code: self.code.to_compact_string(),
         })
     }
 }
@@ -103,9 +96,7 @@ pub struct RedirHookConfig {
 #[typetag::serde(name = "redir")]
 impl HookConfig for RedirHookConfig {
     fn matcher(&self) -> Option<&dyn MatcherConfig> {
-        self.matcher
-            .as_ref()
-            .map(|m| m.as_ref())
+        self.matcher.as_ref().map(|m| m.as_ref())
     }
 
     fn boxed_clone(&self) -> Box<dyn HookConfig> {
@@ -124,7 +115,11 @@ impl RedirHookConfig {
     ///
     /// * `RedirHookConfigBuilder` - The builder.
     pub fn builder<'a>() -> RedirHookConfigBuilder<'a> {
-        RedirHookConfigBuilder { matcher: None, target: "http://localhost:8080", code: "temporary" }
+        RedirHookConfigBuilder {
+            matcher: None,
+            target: "http://localhost:8080",
+            code: "temporary",
+        }
     }
 
     /// Returns the target of the proxy path.
@@ -184,7 +179,10 @@ impl RedirHook {
     ///
     /// * `RedirHook` - The redir hook
     pub fn new(config: RedirHookConfig) -> RedirHook {
-        RedirHook { matcher: None, config }
+        RedirHook {
+            matcher: None,
+            config,
+        }
     }
 
     /// Return reference to the hook configuration
@@ -211,7 +209,11 @@ impl Hook for RedirHook {
     }
 
     fn has_matches(&self, context: &Context) -> bool {
-        if let Some(matcher) = &self.matcher { matcher.is_match(context) } else { true }
+        if let Some(matcher) = &self.matcher {
+            matcher.is_match(context)
+        } else {
+            true
+        }
     }
 
     fn phase(&self) -> HookPhase {
@@ -219,8 +221,7 @@ impl Hook for RedirHook {
     }
 
     fn matcher_mut(&mut self) -> Option<&mut Box<dyn Matcher>> {
-        self.matcher
-            .as_mut()
+        self.matcher.as_mut()
     }
 
     fn handle<'a>(
@@ -229,11 +230,7 @@ impl Hook for RedirHook {
         _response: Option<Response>,
     ) -> VetisFutureResult<'a, (Request, Option<Response>)> {
         let future = async move {
-            let status = match self
-                .config
-                .code
-                .as_str()
-            {
+            let status = match self.config.code.as_str() {
                 "temporary" => StatusCode::TEMPORARY_REDIRECT,
                 "permanent" => StatusCode::PERMANENT_REDIRECT,
                 "html" => StatusCode::OK,
@@ -242,12 +239,8 @@ impl Hook for RedirHook {
                     .map_err(|e| VetisError::hook(e.to_compact_string()))?,
             };
 
-            let header_value = HeaderValue::from_bytes(
-                self.config
-                    .target
-                    .as_bytes(),
-            )
-            .map_err(|e| VetisError::hook(e.to_compact_string()))?;
+            let header_value = HeaderValue::from_bytes(self.config.target.as_bytes())
+                .map_err(|e| VetisError::hook(e.to_compact_string()))?;
             let response = Response::builder()
                 .header(LOCATION, header_value)
                 .status(status)
