@@ -25,10 +25,6 @@ pub struct RedirHookConfigBuilder<'a> {
 
 impl<'a> RedirHookConfigBuilder<'a> {
     /// Allow set a matcher
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn matcher<M>(mut self, matcher: M) -> Self
     where
         M: MatcherConfig + Send + Sync + 'static,
@@ -38,38 +34,18 @@ impl<'a> RedirHookConfigBuilder<'a> {
     }
 
     /// Allow set redirection target.
-    ///
-    /// # Arguments
-    ///
-    /// * `target` - Redirect to this uri
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn target(mut self, target: &'a str) -> Self {
         self.target = target;
         self
     }
 
     /// Allow set redirect code.
-    ///
-    /// # Arguments
-    ///
-    /// * `code` - How to redirect
-    ///
-    /// # Returns
-    ///
-    /// * `Self` - The builder.
     pub fn code(mut self, code: &'a str) -> Self {
         self.code = code;
         self
     }
 
     /// Build the `RedirHookConfig` with the configured settings.
-    ///
-    /// # Returns
-    ///
-    /// * `VetisResult<RedirHookConfig>` - The `RedirHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<RedirHookConfig> {
         if self.target.is_empty() {
             return Err(VetisError::config(ConfigError::Hook(
@@ -110,10 +86,6 @@ impl HookConfig for RedirHookConfig {
 
 impl RedirHookConfig {
     /// Creates a new `RedirHookConfigBuilder` with default settings.
-    ///
-    /// # Returns
-    ///
-    /// * `RedirHookConfigBuilder` - The builder.
     pub fn builder<'a>() -> RedirHookConfigBuilder<'a> {
         RedirHookConfigBuilder {
             matcher: None,
@@ -123,37 +95,21 @@ impl RedirHookConfig {
     }
 
     /// Returns the target of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The target of the proxy path.
     pub fn target(&self) -> &str {
         &self.target
     }
 
     /// Returns mutable target of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `&mut Str` - The mutable target of the proxy path.
     pub fn target_mut(&mut self) -> &mut Str {
         &mut self.target
     }
 
     /// Returns the code of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `&str` - The code of the proxy path.
     pub fn code(&self) -> &str {
         &self.code
     }
 
     /// Returns mutable code of the proxy path.
-    ///
-    /// # Returns
-    ///
-    /// * `&mut Str` - The mutable code of the proxy path.
     pub fn code_mut(&mut self) -> &mut Str {
         &mut self.code
     }
@@ -170,14 +126,6 @@ unsafe impl Sync for RedirHook {}
 
 impl RedirHook {
     /// Create a new redir hook with provided configuration
-    ///
-    /// # Arguments
-    ///
-    /// * `config` - The redir hook configuration
-    ///
-    /// # Returns
-    ///
-    /// * `RedirHook` - The redir hook
     pub fn new(config: RedirHookConfig) -> RedirHook {
         RedirHook {
             matcher: None,
