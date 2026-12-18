@@ -30,6 +30,8 @@ on vetis.
 use vetis_redir::HookConfig as RedirHookConfig;
 
 let config = RedirHookConfig::builder()
+    .target("/permanent")
+    .code("permanent")
     .build()?;
 ```
 
@@ -41,13 +43,17 @@ matcher:
   type: "path"
   paths:
     - "/protected*"
+target: "/permanent"
+code: "permanent"
 ```
 
 #### Configuration Options
 
 - **matcher**: If set, this hook will be only called if request meet the criteria defined by him, otherwise, all requests will call this hook (optional)
+- **target**: Redirect destination, eg: <http://example.com/permanent>
+- **code**: How redirect will behave, temporary (307), permanent (308) or a html code
 
-### Runtime Features
+### Feature Flags
 
 Choose the appropriate runtime feature for your project:
 
