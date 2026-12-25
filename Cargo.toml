@@ -21,9 +21,9 @@ default = []
 cel = "0.16.0"
 compact_str = "0.10.0"
 http = "1.6.0"
-serde = { version = "1.0.228", features = ["derive", "rc"] }
+serde = { version = "1.0.230", features = ["derive", "rc"] }
 typetag = "0.2.21"
-vetis = { version = "0.1.8-dev.1" }
+vetis = { version = "0.1.8" }
 
 [dev-dependencies]
 caramelo = "0.1.7"
@@ -37,7 +37,7 @@ deboa-tokio = { version = "0.2.1-beta.1", default-features = false, features = [
 deboa-ws = { version = "0.2.1" }
 hyper-body-utils = "0.1.22"
 serde_yaml_ng = "0.10.0"
-tokio = { version = "1.54.1", default-features = false, features = ["macros"] }
+tokio = { version = "1.55.0", default-features = false, features = ["macros"] }
 vetis-tokio = { version = "0.1.2-dev.1", features = ["rust-tls"] }
 
 # [patch.crates-io]
